@@ -12,5 +12,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["src", "test", "taller", "cliente"]
+  "include": ["src", "test", "taller", "cliente", "crear"]
 }

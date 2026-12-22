@@ -66,6 +66,14 @@ Cada una dice qué opciones había, cuál se eligió y por qué. Las cifras sin 
 - **Elección:** uno solo, con los tiempos de la decisión 4.
 - **Razón:** el plan cobra por registro escrito, no por tamaño. Con 10,000 piezas serían unos 200 KB (calculado), lejos del máximo de 2 MB por valor. Se revisa en el hito 4.
 
+## 11. Las piezas se recortan antes, en la máquina de quien crea la partida (22 de diciembre de 2026)
+
+- **Opciones:** recortar en el servidor, o antes de publicar con una herramienta local.
+- **Elección:** `npm run crear`, que recorta en el navegador de esta máquina y deja una lámina en `public/generado/piezas/`.
+- **Razón:** un Worker no sabe dibujar y hacerlo ahí pediría una dependencia grande. La lámina se sirve como archivo estático, que no gasta cuota.
+- **El secreto es uno solo:** `PARTIDA`, con el tamaño y la semilla. De ahí el servidor recalcula ids, lugares y solución. La lámina y su nombre no llevan nada de eso.
+- **Límite:** 14 × 14 piezas por lámina. Más grande no cabe en un lienzo de iPhone (unos 16 millones de pixeles, dato de memoria, sin comprobar). Se parte en varias en el hito 4.
+
 ## Fuentes
 
 Consultadas el 22 de diciembre de 2026 en el repositorio `cloudflare/cloudflare-docs` (commit `1a7ac43`), de donde sale la documentación oficial:

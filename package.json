@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/servir.mjs juego",
+    "crear": "node scripts/crear.mjs",
     "taller": "node scripts/servir.mjs taller",
     "construir": "node scripts/servir.mjs juego --construir",
     "test": "node --test \"test/*.test.ts\"",

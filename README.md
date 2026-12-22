@@ -27,6 +27,8 @@ npm run tipos
 
 `npm run dev` abre el juego en http://localhost:8787 y muestra la dirección para abrirlo desde un teléfono en la misma red. El avance se guarda en el navegador.
 
+`npm run crear` hace una partida nueva: escoge la semilla y recorta las piezas. Los archivos con la semilla (`secreto/` y `.dev.vars`) no se suben: con ella se arma todo.
+
 `npm run taller` abre el taller en http://localhost:8788: dibuja las piezas, marca las que rompen una regla y se actualiza al guardar el código. Es una herramienta local que no se publica, porque corre el generador en el navegador.
 
 El generador de formas es `generarPiezas`, en `src/piezas.ts`. Ahí mismo está el contrato que cumple.
