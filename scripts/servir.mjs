@@ -1,17 +1,18 @@
-// Sirve el juego o el taller en la red local y vuelve a compilar al guardar.
-//   node scripts/servir.mjs juego | taller
-// Con --construir solo compila el juego en public/generado/ y termina.
+// Compila las páginas.
+//   node scripts/servir.mjs taller             sirve el taller y vuelve a compilar al guardar
+//   node scripts/servir.mjs juego --construir  compila el juego en public/generado/ y termina
+// El juego necesita el tablero compartido, así que lo sirve wrangler (`npm run dev`).
 import { networkInterfaces } from 'node:os';
 import { build, context } from 'esbuild';
 
 const PAGINAS = {
-  juego: { entrada: 'cliente/juego.ts', carpeta: 'public', puerto: 8787 },
+  juego: { entrada: 'cliente/juego.ts', carpeta: 'public' },
   taller: { entrada: 'taller/taller.ts', carpeta: 'taller', puerto: 8788 },
 };
 const nombre = process.argv[2];
 const pagina = PAGINAS[nombre];
-if (!pagina) {
-  console.error('Falta decir qué servir: juego o taller');
+if (!pagina || (nombre === 'juego' && !process.argv.includes('--construir'))) {
+  console.error('Falta decir qué compilar: taller, o juego --construir');
   process.exit(1);
 }
 
