@@ -65,7 +65,7 @@ main {
 }
 
 .vista { display: flex; flex-wrap: wrap; gap: .5rem; }
-.ayuda, .nota { color: var(--tinta-suave); font-size: .9375rem; }
+.ayuda { color: var(--tinta-suave); font-size: .9375rem; }
 
 .opciones { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
