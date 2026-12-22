@@ -1,0 +1,15 @@
+{
+  "name": "rompecabezas",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public" },
+  "build": { "command": "npm run construir", "watch_dir": ["cliente", "src"] },
+  "durable_objects": {
+    "bindings": [{ "name": "SALA", "class_name": "Sala" }]
+  },
+  // El plan gratuito solo admite Durable Objects con almacenamiento SQLite.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  // Sin el registro automático de cada invocación: cada mensaje de cada persona sería uno.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  "vars": { "CUPO": "500" }
+}
