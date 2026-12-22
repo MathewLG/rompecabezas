@@ -3,4 +3,5 @@ node_modules/
 .dev.vars
 worker-configuration.d.ts
 taller/generado/
+public/generado/
 secreto/

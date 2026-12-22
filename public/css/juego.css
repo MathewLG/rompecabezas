@@ -1,0 +1,138 @@
+/* Razones de cada decisión en docs/sistema-visual.md. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fuentes/atkinson-400.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  font-weight: 700;
+  font-display: swap;
+  src: url(../fuentes/atkinson-700.woff2) format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+  --tinta: #1d2522;
+  --fieltro: #41524b;
+  --hueso: #f3f1ea;
+  --hueso-suave: #c9cfc9;
+  --linea: #8b9a93;
+  --marca: #f0b429;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+body {
+  display: grid;
+  /* Con letra muy grande la mesa conserva altura y la página se desplaza. */
+  grid-template-rows: auto minmax(15rem, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden auto;
+  background: var(--tinta);
+  color: var(--hueso);
+  font: 1rem/1.4 'Atkinson Hyperlegible', system-ui, sans-serif;
+  overscroll-behavior: none;
+}
+
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 1.125rem; }
+h2 { font-size: 1.375rem; }
+h3 { font-size: 1rem; }
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1.25rem;
+  padding: max(.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .5rem max(.75rem, env(safe-area-inset-left));
+}
+.avance { display: flex; align-items: center; gap: .625rem; font-variant-numeric: tabular-nums; }
+progress { width: 6rem; height: .5rem; appearance: none; border: 0; background: var(--fieltro); }
+progress::-webkit-progress-bar { background: var(--fieltro); }
+progress::-webkit-progress-value { background: var(--marca); }
+progress::-moz-progress-bar { background: var(--marca); }
+.acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+
+button {
+  min-height: 2.75rem;
+  padding: .375rem .875rem;
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  background: var(--tinta);
+  color: var(--hueso);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: #33413b; }
+button:active { background: var(--fieltro); }
+button:disabled { color: var(--linea); cursor: default; }
+.principal { background: var(--hueso); border-color: var(--hueso); color: var(--tinta); font-weight: 700; }
+.principal:hover { background: #dcdad2; }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+
+main { position: relative; min-height: 0; background: var(--fieltro); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+canvas:focus-visible { outline-offset: -3px; }
+
+.cubierta {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--fieltro);
+  text-align: center;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  gap: .5rem .75rem;
+  padding: .5rem max(.75rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+}
+footer .acciones { flex: none; }
+.signo { min-width: 2.75rem; padding-inline: 0; font-size: 1.375rem; line-height: 1; }
+
+dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  overflow: auto;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  background: var(--tinta);
+  color: var(--hueso);
+}
+dialog::backdrop { background: rgb(12 18 16 / .6); }
+dialog > * + * { margin-top: .75rem; }
+dialog h3 { margin-top: 1.25rem; }
+dialog ul { margin-bottom: 0; padding-left: 1.25rem; }
+dialog li + li { margin-top: .375rem; }
+dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }
+
+@media (max-width: 44rem) {
+  h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  header { column-gap: .75rem; }
+  progress { width: 3rem; }
+  .acciones button:not(.signo) { padding-inline: .75rem; }
+  /* El renglón del mensaje se reserva siempre: si apareciera y desapareciera, la mesa cambiaría de tamaño. */
+  footer { flex-direction: column; align-items: stretch; }
+  #mensaje { min-height: 1.4em; }
+}

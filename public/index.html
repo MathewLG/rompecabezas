@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>El rompecabezas gigante</title>
+  <meta name="theme-color" content="#1d2522">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/juego.css">
+</head>
+<body>
+  <header>
+    <h1>El rompecabezas gigante</h1>
+    <p class="avance"><progress id="barra" value="0" max="1" aria-hidden="true"></progress><span id="avance"></span></p>
+    <div class="acciones">
+      <button type="button" id="abrir-ayuda">Ayuda</button>
+      <button type="button" id="abrir-nuevo">Armar otro</button>
+    </div>
+  </header>
+
+  <main>
+    <canvas id="mesa" tabindex="0" role="application" aria-label="Mesa con las piezas" aria-describedby="ayuda-teclado"></canvas>
+    <p id="cargando" class="cubierta" role="status">Recortando las piezas…</p>
+    <div id="falla" class="cubierta" role="alert" hidden>
+      <p id="falla-texto"></p>
+      <button type="button" id="reintentar">Volver a cargar</button>
+    </div>
+    <p id="anuncio" class="oculto" aria-live="polite"></p>
+  </main>
+
+  <footer>
+    <p id="mensaje"></p>
+    <div class="acciones" id="controles">
+      <button type="button" id="regresar" hidden>Regresarla</button>
+      <button type="button" id="alejar" class="signo" aria-label="Alejar" title="Alejar">−</button>
+      <button type="button" id="acercar" class="signo" aria-label="Acercar" title="Acercar">+</button>
+      <button type="button" id="todo">Ver todo</button>
+    </div>
+  </footer>
+
+  <dialog id="ayuda" aria-labelledby="titulo-ayuda">
+    <h2 id="titulo-ayuda">Cómo se arma</h2>
+    <p>Junta las piezas que encajan. Si las sueltas cerca de su lugar, se unen y ya no se separan. La imagen aparece conforme avanzas.</p>
+    <h3>Con el dedo o el ratón</h3>
+    <ul>
+      <li>Arrastra una pieza, o tócala y luego toca dónde ponerla.</li>
+      <li>Arrastra la mesa para moverte. Pellizca o usa la rueda para acercarte.</li>
+      <li>Si un grupo ya no cabe en la pantalla, arrastrarlo mueve la mesa. Tócalo para tomarlo.</li>
+    </ul>
+    <h3>Con el teclado</h3>
+    <ul id="ayuda-teclado">
+      <li>Flechas: mover el cursor o la pieza. Con Mayús, más lejos.</li>
+      <li>Enter o espacio: tomar y soltar. Escape: regresar la pieza.</li>
+      <li>N: ir a la siguiente pieza suelta.</li>
+      <li>+ y −: acercar y alejar. 0: ver todo.</li>
+    </ul>
+    <p>Tu avance se guarda en este navegador.</p>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+
+  <dialog id="nuevo" aria-labelledby="titulo-nuevo">
+    <h2 id="titulo-nuevo">¿Armar otro rompecabezas?</h2>
+    <p id="nuevo-texto"></p>
+    <form method="dialog">
+      <button value="no">Seguir con este</button>
+      <button value="si" class="principal">Empezar otro</button>
+    </form>
+  </dialog>
+  <script type="module" src="generado/juego.js"></script>
+</body>
+</html>
