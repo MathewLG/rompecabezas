@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller de formas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="taller.css">
+</head>
+<body>
+  <main>
+    <section class="mesa" aria-labelledby="titulo">
+      <h1 id="titulo">Taller de formas</h1>
+      <div id="lienzo" class="lienzo" tabindex="0" role="group" aria-label="Dibujo de las piezas" aria-describedby="ayuda">
+        <svg id="dibujo" role="img" aria-label="Sin piezas"></svg>
+        <p id="aviso" class="aviso" role="alert" hidden></p>
+      </div>
+      <div class="vista">
+        <button type="button" id="alejar">Alejar</button>
+        <button type="button" id="acercar">Acercar</button>
+        <button type="button" id="todo">Ver todo</button>
+      </div>
+      <p id="ayuda" class="ayuda">Arrastra para mover y pellizca para acercar. Con el teclado, sobre el dibujo: flechas, + y −, y 0 para ver todo.</p>
+    </section>
+
+    <form id="opciones" class="opciones" novalidate>
+      <fieldset>
+        <legend>Generador</legend>
+        <label class="opcion"><input type="radio" name="generador" value="tuyo"> generarPiezas</label>
+        <label class="opcion"><input type="radio" name="generador" value="cuadradas"> Cuadradas, de relleno</label>
+        <p id="pendiente" class="nota" hidden>generarPiezas todavía no está escrita. Va en <code>src/piezas.ts</code>; al guardar, esta página se vuelve a dibujar.</p>
+      </fieldset>
+
+      <div class="campo">
+        <label for="semilla">Semilla de prueba</label>
+        <div class="con-boton">
+          <input id="semilla" name="semilla" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" id="otra">Otra semilla</button>
+        </div>
+      </div>
+
+      <div class="par">
+        <div class="campo">
+          <label for="columnas">Columnas</label>
+          <input id="columnas" name="columnas" type="number" inputmode="numeric" min="1" max="40" step="1">
+        </div>
+        <div class="campo">
+          <label for="filas">Filas</label>
+          <input id="filas" name="filas" type="number" inputmode="numeric" min="1" max="40" step="1">
+        </div>
+      </div>
+      <p id="error-tamano" class="error" role="alert" hidden></p>
+
+      <div class="campo">
+        <label for="separacion">Separación entre piezas: <output id="valor-separacion" for="separacion"></output></label>
+        <input id="separacion" name="separacion" type="range" min="0" max="100" step="5">
+      </div>
+
+      <section aria-labelledby="titulo-reglas">
+        <h2 id="titulo-reglas">Reglas</h2>
+        <ul id="reglas" class="reglas" aria-live="polite"></ul>
+      </section>
+    </form>
+  </main>
+  <script type="module" src="generado/taller.js"></script>
+</body>
+</html>
