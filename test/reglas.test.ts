@@ -99,7 +99,7 @@ test('cruces: una pestaña tan grande que atraviesa otro lado de la vecina', () 
   cambiarDerecha(piezas, 3, quebrada([1000, 1000], [1000, 1400], [2100, 1400], [2100, 1600], [1000, 1600], [1000, 2000]));
   const problemas = revisar(piezas, 3, 3);
   assert.deepEqual(problemas.map((p) => [p.regla, p.pieza]), [['cruces', 4]]);
-  assert.match(problemas[0].detalle, /derecha se cruza con el de izquierda/);
+  assert.match(problemas[0].detalle, /derecho se cruza con el izquierdo/);
 });
 
 test('cruces: un lado que regresa sobre sí mismo', () => {

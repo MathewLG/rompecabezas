@@ -11,7 +11,7 @@ export interface Problema {
   detalle: string;
 }
 
-export const NOMBRE_LADO = ['arriba', 'derecha', 'abajo', 'izquierda'];
+export const NOMBRE_LADO = ['de arriba', 'derecho', 'de abajo', 'izquierdo'];
 
 /** Segmentos en que se corta cada curva para buscar cruces. Un cruce más chico que un segmento puede escaparse. */
 const TRAMOS = 24;
@@ -48,14 +48,14 @@ export function revisarForma(piezas: Pieza[], columnas: number, filas: number): 
     }
     if (p.lados.length !== 4) return falla(i, `tiene ${p.lados.length} lados`);
     const vacio = p.lados.findIndex((l) => l.curvas.length === 0);
-    if (vacio >= 0) return falla(i, `su lado de ${NOMBRE_LADO[vacio]} no tiene curvas`);
+    if (vacio >= 0) return falla(i, `su lado ${NOMBRE_LADO[vacio]} no tiene curvas`);
     if (!p.lados.flatMap(puntosDe).every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))) {
       return falla(i, 'tiene coordenadas que no son números');
     }
     p.lados.forEach((l, k) => {
       const siguiente = (k + 1) % 4;
       if (!iguales(finDe(l), p.lados[siguiente].inicio)) {
-        falla(i, `el lado de ${NOMBRE_LADO[k]} no termina donde empieza el de ${NOMBRE_LADO[siguiente]}`);
+        falla(i, `el lado ${NOMBRE_LADO[k]} no termina donde empieza el ${NOMBRE_LADO[siguiente]}`);
       }
     });
     const contorno = p.lados.flatMap((l) => aplanar(l));
@@ -75,7 +75,7 @@ export function revisarVecinas(piezas: Pieza[], columnas: number, filas: number)
     const a = puntosDe(piezas[i].lados[lado]);
     const b = puntosDe(invertir(piezas[j].lados[otro]));
     if (a.length !== b.length || !a.every((p, k) => iguales(p, b[k]))) {
-      problemas.push({ regla: 'vecinas', pieza: i, detalle: `su lado de ${NOMBRE_LADO[lado]} no coincide con el de la pieza ${j}` });
+      problemas.push({ regla: 'vecinas', pieza: i, detalle: `su lado ${NOMBRE_LADO[lado]} no coincide con el de la pieza ${j}` });
     }
   };
   for (let f = 0; f < filas; f++) {
@@ -97,7 +97,7 @@ export function revisarBorde(piezas: Pieza[], columnas: number, filas: number): 
     const revisar = (toca: boolean, lado: number, eje: 'x' | 'y', valor: number) => {
       if (!toca) return;
       const fuera = puntosDe(p.lados[lado]).find((q) => q[eje] !== valor);
-      if (fuera) problemas.push({ regla: 'borde', pieza: i, detalle: `su lado de ${NOMBRE_LADO[lado]} pasa por ${eje} = ${fuera[eje]} y debe ser ${valor}` });
+      if (fuera) problemas.push({ regla: 'borde', pieza: i, detalle: `su lado ${NOMBRE_LADO[lado]} pasa por ${eje} = ${fuera[eje]} y debe ser ${valor}` });
     };
     revisar(p.fila === 0, ARRIBA, 'y', 0);
     revisar(p.columna === columnas - 1, DERECHA, 'x', ancho);
@@ -152,8 +152,8 @@ export function revisarCruces(piezas: Pieza[]): Problema[] {
           regla: 'cruces',
           pieza: i,
           detalle: s.lado === t.lado
-            ? `su lado de ${NOMBRE_LADO[s.lado]} se cruza consigo mismo`
-            : `su lado de ${NOMBRE_LADO[s.lado]} se cruza con el de ${NOMBRE_LADO[t.lado]}`,
+            ? `su lado ${NOMBRE_LADO[s.lado]} se cruza consigo mismo`
+            : `su lado ${NOMBRE_LADO[s.lado]} se cruza con el ${NOMBRE_LADO[t.lado]}`,
         });
       }
     }
