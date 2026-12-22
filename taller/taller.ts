@@ -4,7 +4,7 @@
 
 import { semillaDeTexto } from '../src/azar.ts';
 import { piezasCuadradas } from '../src/cuadradas.ts';
-import { CELDA, GeneradorPendiente, generarPiezas, type Pieza } from '../src/piezas.ts';
+import { CELDA, generarPiezas, type Pieza } from '../src/piezas.ts';
 import { revisar, type Problema, type Regla } from '../src/reglas.ts';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -42,15 +42,6 @@ let vista = { x: 0, y: 0, escala: 1 };
 
 // ---- Opciones, que sobreviven a la recarga al guardar el código ----
 
-function estaPendiente(): boolean {
-  try {
-    generarPiezas(semillaDeTexto(''), 1, 1);
-    return false;
-  } catch (e) {
-    return e instanceof GeneradorPendiente;
-  }
-}
-
 function leerGuardado(): Record<string, string> {
   try {
     return JSON.parse(sessionStorage.getItem(GUARDADO) ?? '{}');
@@ -61,9 +52,7 @@ function leerGuardado(): Record<string, string> {
 
 function cargarOpciones() {
   const guardado = leerGuardado();
-  const pendiente = estaPendiente();
-  $<HTMLElement>('pendiente').hidden = !pendiente;
-  const elegido = guardado.generador ?? (pendiente ? 'cuadradas' : 'tuyo');
+  const elegido = guardado.generador ?? 'pestanas';
   for (const g of generadores) g.checked = g.value === elegido;
   semilla.value = guardado.semilla ?? 'prueba 1';
   columnas.value = guardado.columnas ?? '10';
@@ -150,7 +139,7 @@ function dibujar() {
   if (!nuevo) return;
   const cambioTamano = nuevo.columnas !== tamano.columnas || nuevo.filas !== tamano.filas;
   tamano = nuevo;
-  const generar = generadores.find((g) => g.checked)?.value === 'tuyo' ? generarPiezas : piezasCuadradas;
+  const generar = generadores.find((g) => g.checked)?.value === 'pestanas' ? generarPiezas : piezasCuadradas;
 
   let problemas: Problema[];
   try {
@@ -164,10 +153,8 @@ function dibujar() {
       return t;
     });
   } catch (e) {
-    if (!(e instanceof GeneradorPendiente)) console.error(e);
-    vaciar(e instanceof GeneradorPendiente
-      ? 'generarPiezas todavía no está escrita. Elige las cuadradas para probar la página.'
-      : `El generador falló: ${e instanceof Error ? e.message : e}`);
+    console.error(e);
+    vaciar(`El generador falló: ${e instanceof Error ? e.message : e}`);
     return;
   }
 

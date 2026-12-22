@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { semillaDeTexto } from '../src/azar.ts';
-import { piezasCuadradas, recta } from '../src/cuadradas.ts';
-import { ABAJO, ARRIBA, DERECHA, IZQUIERDA, invertir, type Lado, type Pieza, type Punto } from '../src/piezas.ts';
+import { piezasCuadradas } from '../src/cuadradas.ts';
+import { ABAJO, ARRIBA, DERECHA, IZQUIERDA, invertir, recta, type Lado, type Pieza, type Punto } from '../src/piezas.ts';
 import { aplanar, revisar, revisarCruces } from '../src/reglas.ts';
 
 const cuadricula = (): Pieza[] => structuredClone(piezasCuadradas(semillaDeTexto('x'), 3, 3));

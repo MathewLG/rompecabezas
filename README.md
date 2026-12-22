@@ -6,7 +6,7 @@ Es un proyecto por gusto: sin dinero, premios, anuncios ni fecha de entrega.
 
 ## Estado
 
-- [ ] **Hito 1, formas:** 100 piezas dibujadas a partir de una semilla y todas sus pruebas en verde
+- [x] Hito 1, formas: 100 piezas dibujadas a partir de una semilla y todas sus pruebas en verde
 - [ ] Hito 2, una persona arma 100 piezas en el teléfono
 - [ ] Hito 3, varias personas en el mismo tablero
 - [ ] Hito 4, 10,000 piezas dentro del plan gratuito, con mediciones
@@ -26,4 +26,4 @@ npm run tipos
 
 `npm run taller` abre el taller en http://localhost:8788: dibuja las piezas, marca las que rompen una regla y se actualiza al guardar el código. Es una herramienta local que no se publica, porque corre el generador en el navegador.
 
-El generador de formas va en `generarPiezas`, en `src/piezas.ts`. Ahí mismo está el contrato que debe cumplir.
+El generador de formas es `generarPiezas`, en `src/piezas.ts`. Ahí mismo está el contrato que cumple.

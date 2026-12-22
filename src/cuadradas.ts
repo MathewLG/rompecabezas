@@ -1,12 +1,6 @@
-import { CELDA, type Generador, type Lado, type Punto } from './piezas.ts';
+import { CELDA, recta, type Generador } from './piezas.ts';
 
-/** Recta de a hasta b como curva. */
-export function recta(a: Punto, b: Punto): Lado {
-  const en = (t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  return { inicio: a, curvas: [{ c1: en(0.25), c2: en(0.75), fin: b }] };
-}
-
-/** Piezas sin pestañas. Cumplen el contrato y sirven mientras no exista el generador de verdad. */
+/** Piezas sin pestañas. Cumplen el contrato; sirven para comparar y para probar las reglas. */
 export const piezasCuadradas: Generador = (_semilla, columnas, filas) => {
   const punto = (c: number, f: number) => ({ x: c * CELDA, y: f * CELDA });
   return Array.from({ length: columnas * filas }, (_, i) => {
