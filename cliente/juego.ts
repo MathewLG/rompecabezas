@@ -1,33 +1,33 @@
-// El juego de una persona: junta el tablero, los recortes, la vista y los controles.
+// El juego: junta el tablero compartido, los recortes, la vista y los controles.
 
-import { crearLamina } from '../crear/recortar.ts';
 import { CELDA } from '../src/piezas.ts';
-import { crearPartida } from '../src/partida.ts';
-import { Tablero, type Grupo } from '../src/tablero.ts';
+import type { DelTablero } from '../src/protocolo.ts';
+import { Conexion } from './conexion.ts';
 import { escucharGestos } from './gestos.ts';
-import { guardarPartida, leerPartida, type PartidaGuardada } from './guardado.ts';
 import { Recortes } from './recortes.ts';
+import { Replica, type GrupoVisto } from './replica.ts';
 import { Vista } from './vista.ts';
 
-const COLUMNAS = 10;
-const FILAS = 10;
-const YO = 'yo';
 /** Duración del acomodo al unir o regresar, y del brillo de la unión. */
 const ACOMODO_MS = 160;
 const BRILLO_MS = 450;
+/** Lo que otra persona mueve llega en pocos pasos: se desliza más lento para que no brinque. */
+const AJENO_MS = 400;
+/** Cuánto se queda un aviso, como que otra persona ganó la pieza. */
+const AVISO_MS = 5_000;
 
 const $ = <E extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as E;
 const lienzo = $<HTMLCanvasElement>('mesa');
 const ctx = lienzo.getContext('2d')!;
 const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
 
-let guardada: PartidaGuardada;
-let tablero: Tablero;
+const tablero = new Replica((m) => conexion.enviar(m), () => Date.now());
 let recortes: Recortes;
 let vista: Vista;
+let lista = false;
 
-/** La pieza que se señaló al tomar, y dónde quedó el dedo dentro de ella. */
-let tomada: { pieza: number; x: number; y: number } | null = null;
+/** Dónde quedó el dedo dentro de la pieza que se tomó. */
+let agarre = { x: 0, y: 0 };
 let arrastrando = false;
 let dedo = { x: 0, y: 0 };
 /** Una pieza que se toma en la orilla no empuja la vista hasta que el dedo se aleja de ahí. */
@@ -35,9 +35,11 @@ let empujeLibre = false;
 /** Lugar del cursor del teclado en la mesa. */
 let cursor = { x: 0, y: 0 };
 let cursorVisible = false;
-let sePudoGuardar = true;
+let aviso = '';
+let quitarAviso: ReturnType<typeof setTimeout> | undefined;
 
-const acomodos = new Map<number, { dx: number; dy: number; desde: number }>();
+/** Piezas que se están deslizando a su lugar: de dónde vienen y cuándo empezaron. */
+const acomodos = new Map<number, { dx: number; dy: number; desde: number; dura: number }>();
 let brillo: { piezas: number[]; desde: number } | null = null;
 
 // ---- Dibujo ----
@@ -54,7 +56,7 @@ function dibujar(ahora: number) {
   const dpr = lienzo.width / vista.pantalla.ancho;
   if (arrastrando && empujarOrilla()) pedirDibujo();
 
-  const { mesa } = tablero.partida;
+  const { mesa } = tablero;
   const celda = CELDA * vista.escala * dpr;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#34433d';
@@ -62,49 +64,41 @@ function dibujar(ahora: number) {
   ctx.fillStyle = '#41524b';
   ctx.fillRect(vista.x * dpr, vista.y * dpr, mesa.ancho * vista.escala * dpr, mesa.alto * vista.escala * dpr);
 
-  const enPantalla = (pieza: number) => {
-    const p = tablero.posicion(pieza);
-    const a = acomodos.get(pieza);
-    if (a) {
-      const t = (ahora - a.desde) / ACOMODO_MS;
-      if (t >= 1) acomodos.delete(pieza);
-      else {
-        const resto = (1 - Math.max(t, 0)) ** 3;
-        p.x += a.dx * resto;
-        p.y += a.dy * resto;
-      }
-    }
-    const q = vista.aPantalla(p.x, p.y);
-    return { x: q.x * dpr, y: q.y * dpr };
+  const aLaVista = (g: GrupoVisto) => {
+    const base = tablero.lugar(g);
+    return g.piezas.map(([pieza, ox, oy]) => {
+      const falta = porAcomodar(pieza, ahora);
+      const q = vista.aPantalla(base.x + ox + falta.x, base.y + oy + falta.y);
+      return { pieza, x: q.x * dpr, y: q.y * dpr };
+    }).filter((p) => p.x > -2 * celda && p.y > -2 * celda && p.x < lienzo.width + celda && p.y < lienzo.height + celda);
   };
-  const seVe = (p: { x: number; y: number }) =>
-    p.x > -2 * celda && p.y > -2 * celda && p.x < lienzo.width + celda && p.y < lienzo.height + celda;
 
-  const mio = tablero.sostiene(YO);
+  const mio = tablero.enMano();
+  const levantados: GrupoVisto[] = [];
   for (const g of delFondoAlFrente()) {
     if (g === mio) continue;
-    for (const pieza of g.piezas) {
-      const p = enPantalla(pieza);
-      if (seVe(p)) recortes.dibujar(ctx, pieza, p.x, p.y, celda);
-    }
+    if (g.d !== 0 && g.d !== tablero.yo) levantados.push(g);
+    else for (const p of aLaVista(g)) recortes.dibujar(ctx, p.pieza, p.x, p.y, celda);
   }
-  if (mio) {
-    const lugares = mio.piezas.map((pieza) => ({ pieza, ...enPantalla(pieza) })).filter(seVe);
-    const alto = Math.max(celda * 0.06, 3 * dpr);
+  // Lo que alguien trae en la mano va encima y con sombra: así se ve que no se puede tomar.
+  if (mio) levantados.push(mio);
+  const alto = Math.max(celda * 0.06, 3 * dpr);
+  for (const g of levantados) {
+    const piezas = aLaVista(g);
     ctx.globalAlpha = 0.5;
-    for (const l of lugares) recortes.dibujar(ctx, l.pieza, l.x + alto, l.y + alto * 1.6, celda, 'sombra');
+    for (const p of piezas) recortes.dibujar(ctx, p.pieza, p.x + alto, p.y + alto * 1.6, celda, 'sombra');
     ctx.globalAlpha = 1;
-    for (const l of lugares) recortes.dibujar(ctx, l.pieza, l.x - alto * 0.5, l.y - alto, celda);
-    if (!arrastrando) marcar(mio, dpr);
+    for (const p of piezas) recortes.dibujar(ctx, p.pieza, p.x - alto * 0.5, p.y - alto, celda);
   }
+  if (mio && !arrastrando) marcar(mio, dpr);
   if (brillo) {
     const t = (ahora - brillo.desde) / BRILLO_MS;
     if (t >= 1) brillo = null;
     else {
       ctx.globalAlpha = 0.55 * (1 - Math.max(t, 0));
-      for (const pieza of brillo.piezas) {
-        const p = enPantalla(pieza);
-        if (seVe(p)) recortes.dibujar(ctx, pieza, p.x, p.y, celda, 'brillo');
+      const brillan = new Set(brillo.piezas);
+      for (const g of new Set(brillo.piezas.map((p) => tablero.grupoDePieza(p)))) {
+        for (const p of aLaVista(g)) if (brillan.has(p.pieza)) recortes.dibujar(ctx, p.pieza, p.x, p.y, celda, 'brillo');
       }
       ctx.globalAlpha = 1;
     }
@@ -113,22 +107,31 @@ function dibujar(ahora: number) {
   if (acomodos.size > 0 || brillo) pedirDibujo();
 }
 
-/** Los grupos grandes van abajo, para que nunca tapen una pieza suelta. */
-const delFondoAlFrente = (): Grupo[] => [...tablero.grupos.values()].sort((a, b) => b.piezas.length - a.piezas.length);
+/** Lo que le falta a una pieza para llegar a su lugar. */
+function porAcomodar(pieza: number, ahora: number): { x: number; y: number } {
+  const a = acomodos.get(pieza);
+  if (!a) return { x: 0, y: 0 };
+  const t = (ahora - a.desde) / a.dura;
+  if (t >= 1) {
+    acomodos.delete(pieza);
+    return { x: 0, y: 0 };
+  }
+  const resto = (1 - Math.max(t, 0)) ** 3;
+  return { x: a.dx * resto, y: a.dy * resto };
+}
 
-function cajaDe(g: Grupo) {
-  const lugares = g.piezas.map((p) => tablero.posicion(p));
-  const x = Math.min(...lugares.map((p) => p.x));
-  const y = Math.min(...lugares.map((p) => p.y));
-  return {
-    x, y,
-    ancho: Math.max(...lugares.map((p) => p.x)) + CELDA - x,
-    alto: Math.max(...lugares.map((p) => p.y)) + CELDA - y,
-  };
+/** Los grupos grandes van abajo, para que nunca tapen una pieza suelta. */
+const delFondoAlFrente = (): GrupoVisto[] => [...tablero.grupos.values()].sort((a, b) => b.piezas.length - a.piezas.length);
+
+function cajaDe(g: GrupoVisto) {
+  const base = tablero.lugar(g);
+  const [xs, ys] = [g.piezas.map(([, x]) => x), g.piezas.map(([, , y]) => y)];
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  return { x: base.x + x, y: base.y + y, ancho: Math.max(...xs) + CELDA - x, alto: Math.max(...ys) + CELDA - y };
 }
 
 /** Marco de lo que se tomó con un toque o con el teclado: dice qué se va a poner. */
-function marcar(g: Grupo, dpr: number) {
+function marcar(g: GrupoVisto, dpr: number) {
   const c = cajaDe(g);
   const aire = CELDA * 0.4;
   const p = vista.aPantalla(c.x - aire, c.y - aire);
@@ -163,10 +166,11 @@ function piezaEn(x: number, y: number, radio: number): number | null {
   let cerca: number | null = null;
   let distancia = radio;
   for (const g of grupos) {
-    for (const pieza of g.piezas) {
-      const p = tablero.posicion(pieza);
-      if (recortes.contiene(pieza, x - p.x, y - p.y)) return pieza;
-      const d = Math.hypot(Math.max(p.x - x, 0, x - p.x - CELDA), Math.max(p.y - y, 0, y - p.y - CELDA));
+    const base = tablero.lugar(g);
+    for (const [pieza, ox, oy] of g.piezas) {
+      const [dx, dy] = [x - base.x - ox, y - base.y - oy];
+      if (recortes.contiene(pieza, dx, dy)) return pieza;
+      const d = Math.hypot(Math.max(-dx, 0, dx - CELDA), Math.max(-dy, 0, dy - CELDA));
       if (d < distancia) {
         distancia = d;
         cerca = pieza;
@@ -181,11 +185,22 @@ const piezaEnPantalla = (px: number, py: number) => {
   return piezaEn(p.x, p.y, 14 / vista.escala);
 };
 
+const deOtraPersona = (pieza: number) => {
+  const { d } = tablero.grupoDePieza(pieza);
+  return d !== 0 && d !== tablero.yo;
+};
+
 function tomar(pieza: number, x: number, y: number): boolean {
-  if (tablero.completo || !tablero.tomar(YO, pieza)) return false;
+  if (!conexion.lista) return false;
+  if (deOtraPersona(pieza)) {
+    avisar('Otra persona tiene esa pieza');
+    return false;
+  }
+  if (!tablero.tomar(pieza)) return false;
+  avisar('');
   const p = tablero.posicion(pieza);
-  tomada = { pieza, x: x - p.x, y: y - p.y };
-  for (const q of tablero.sostiene(YO)!.piezas) acomodos.delete(q);
+  agarre = { x: x - p.x, y: y - p.y };
+  for (const [q] of tablero.enMano()!.piezas) acomodos.delete(q);
   actualizarMensaje();
   pedirDibujo();
   return true;
@@ -193,62 +208,95 @@ function tomar(pieza: number, x: number, y: number): boolean {
 
 /** Lleva lo tomado a que el punto que se señaló quede en (x, y) de la mesa. */
 function llevar(x: number, y: number) {
-  const g = tablero.sostiene(YO);
-  if (!g || !tomada) return;
-  const p = tablero.posicion(tomada.pieza);
-  tablero.mover(YO, g.dx + x - tomada.x - p.x, g.dy + y - tomada.y - p.y);
+  tablero.llevar(x - agarre.x, y - agarre.y);
   pedirDibujo();
 }
 
-/** Hace algo que cambia piezas de lugar de golpe, y las desliza de donde estaban a donde quedaron. */
-function deslizando<T>(piezas: number[], cambio: () => T): T {
-  const antes = piezas.map((p) => tablero.posicion(p));
+/** Hace algo que cambia grupos de lugar de golpe, y desliza sus piezas de donde se veían a donde quedaron. */
+function deslizando<T>(grupos: Iterable<GrupoVisto>, dura: number, cambio: () => T): T {
+  const ahora = performance.now();
+  const antes = new Map<number, { x: number; y: number }>();
+  for (const g of grupos) {
+    const base = tablero.lugar(g);
+    for (const [p, ox, oy] of g.piezas) {
+      const falta = porAcomodar(p, ahora);
+      antes.set(p, { x: base.x + ox + falta.x, y: base.y + oy + falta.y });
+    }
+  }
   const resultado = cambio();
-  if (!sinMovimiento.matches) {
-    const desde = performance.now();
-    piezas.forEach((p, i) => {
-      const q = tablero.posicion(p);
-      const [dx, dy] = [antes[i].x - q.x, antes[i].y - q.y];
-      if (dx || dy) acomodos.set(p, { dx, dy, desde });
-    });
+  if (sinMovimiento.matches) return resultado;
+  for (const g of new Set([...antes.keys()].map((p) => tablero.grupoDePieza(p)))) {
+    const base = tablero.lugar(g);
+    for (const [p, ox, oy] of g.piezas) {
+      const a = antes.get(p);
+      if (!a) continue;
+      const [dx, dy] = [a.x - base.x - ox, a.y - base.y - oy];
+      if (dx || dy) acomodos.set(p, { dx, dy, desde: ahora, dura });
+      else acomodos.delete(p);
+    }
   }
   return resultado;
 }
 
+/** Suelta lo que se trae. Si encaja lo dice el tablero, un momento después. */
 function soltar() {
-  const g = tablero.sostiene(YO);
-  if (!g) return;
-  const mias = [...g.piezas];
-  const antes = tablero.uniones;
-  deslizando(Array.from({ length: tablero.partida.celdas.length }, (_, i) => i), () => tablero.soltar(YO));
-  tomada = null;
+  if (!tablero.enMano()) return;
+  tablero.soltar();
   arrastrando = false;
-  const nuevas = tablero.uniones - antes;
-  if (nuevas > 0) {
-    brillo = { piezas: mias, desde: performance.now() };
-    navigator.vibrate?.(12);
-  }
-  if (tablero.completo) terminar();
-  else anunciar(nuevas > 0 ? `Encajó. ${textoAvance()}.` : 'Pieza en la mesa.');
-  guardar();
-  actualizarAvance();
+  anunciar('Pieza en la mesa.');
   actualizarMensaje();
   pedirDibujo();
 }
 
 function regresar() {
-  const g = tablero.sostiene(YO);
-  if (!g) return;
-  deslizando([...g.piezas], () => tablero.cancelar(YO));
-  tomada = null;
+  const mio = tablero.enMano();
+  if (!mio) return;
+  deslizando([mio], ACOMODO_MS, () => tablero.cancelar());
   arrastrando = false;
   anunciar('La pieza regresó a su lugar.');
   actualizarMensaje();
   pedirDibujo();
 }
 
+// ---- Lo que dice el tablero ----
+
+function recibir(m: DelTablero) {
+  if (m.t === 'estado') return entrar(m);
+  // Mientras se cargan los recortes no hay nada que mostrar, pero la copia no se puede atrasar.
+  if (!lista) {
+    tablero.recibir(m);
+    return;
+  }
+  const antes = tablero.uniones;
+  const ajeno = 'd' in m && m.d !== tablero.yo;
+  const suceso = deslizando(afectados(m), m.t === 'mueve' || ajeno ? AJENO_MS : ACOMODO_MS, () => tablero.recibir(m));
+  if (suceso?.t === 'union') {
+    brillo = { piezas: suceso.piezas, desde: performance.now() };
+    if (tablero.completo) terminar();
+    else if (suceso.mia) {
+      navigator.vibrate?.(12);
+      anunciar(`Encajó. ${textoAvance()}.`);
+    }
+  } else if (suceso) {
+    // La noticia puede ser de una pieza anterior a la que se trae ahora.
+    if (!tablero.enMano()) arrastrando = false;
+    avisar(suceso.t === 'ganada' ? 'Otra persona la tomó primero' : 'La pieza regresó porque pasó mucho tiempo');
+  }
+  if (tablero.uniones !== antes || m.t === 'personas') actualizarAvance();
+  actualizarMensaje();
+  pedirDibujo();
+}
+
+/** Los grupos que un mensaje puede cambiar de lugar. */
+function afectados(m: DelTablero): GrupoVisto[] {
+  if (m.t === 'no') return [...tablero.grupos.values()];
+  if (m.t === 'une') return [m.g, ...m.otros].map((g) => tablero.grupos.get(g)!).filter(Boolean);
+  if (m.t === 'mueve' || m.t === 'suelta') return [tablero.grupos.get(m.g)!].filter(Boolean);
+  return [];
+}
+
 function terminar() {
-  anunciar(`Rompecabezas completo: ${tablero.partida.celdas.length} piezas.`);
+  anunciar(`Rompecabezas completo: ${tablero.piezas} piezas.`);
   encuadrarImagen();
 }
 
@@ -274,26 +322,33 @@ function actualizarAvance() {
   barra.max = tablero.totalUniones;
   barra.value = tablero.uniones;
   $('avance').textContent = textoAvance();
+  $('personas').textContent = tablero.personas === 1 ? 'Solo tú' : `${tablero.personas} personas`;
 }
 
 function actualizarMensaje() {
-  const mio = tablero.sostiene(YO);
-  const conToque = mio !== null && !arrastrando;
-  const texto = tablero.completo ? 'Completo. Así era la imagen.'
-    : conToque ? cursorVisible ? 'Llévala con las flechas y suéltala con Enter' : 'Toca dónde ponerla'
-    : !sePudoGuardar ? 'Este navegador no deja guardar tu avance'
-    : tablero.uniones === 0 && !mio ? 'Arrastra una pieza hasta otra que encaje'
+  const conToque = tablero.enMano() !== null && !arrastrando;
+  $('mensaje').textContent = !conexion.lista ? 'Sin conexión. Volviendo a entrar…'
+    : tablero.completo ? 'Completo. Así era la imagen.'
+    : aviso ? aviso
+    : conToque ? (cursorVisible ? 'Llévala con las flechas y suéltala con Enter' : 'Toca dónde ponerla')
+    : tablero.uniones === 0 && !arrastrando ? 'Arrastra una pieza hasta otra que encaje'
     : '';
-  $('mensaje').textContent = texto;
   $('regresar').hidden = !conToque;
+}
+
+/** Muestra un aviso por un momento; vacío lo quita. */
+function avisar(texto: string) {
+  aviso = texto;
+  clearTimeout(quitarAviso);
+  if (texto) {
+    anunciar(`${texto}.`);
+    quitarAviso = setTimeout(() => avisar(''), AVISO_MS);
+  }
+  actualizarMensaje();
 }
 
 function anunciar(texto: string) {
   $('anuncio').textContent = texto;
-}
-
-function guardar() {
-  sePudoGuardar = guardarPartida({ ...guardada, grupos: tablero.exportar() });
 }
 
 // ---- Controles ----
@@ -302,9 +357,9 @@ escucharGestos(lienzo, {
   queHay(x, y) {
     cursorVisible = false;
     const pieza = piezaEnPantalla(x, y);
-    if (pieza === null || tablero.completo) return 'mesa';
-    const g = tablero.grupoDePieza(pieza)!;
-    const mio = tablero.sostiene(YO);
+    if (pieza === null || tablero.completo || !conexion.lista) return 'mesa';
+    const g = tablero.grupoDePieza(pieza);
+    const mio = tablero.enMano();
     if (mio && mio !== g) return 'mesa';
     const c = cajaDe(g);
     const { ancho, alto } = vista.pantalla;
@@ -314,9 +369,9 @@ escucharGestos(lienzo, {
     const p = vista.aMesa(x, y);
     const pieza = piezaEnPantalla(x, y);
     if (pieza === null) return false;
-    if (tablero.sostiene(YO)) {
-      const q = tablero.posicion(pieza);
-      tomada = { pieza, x: p.x - q.x, y: p.y - q.y };
+    if (tablero.enMano()) {
+      const q = tablero.posicion(tablero.tomada!);
+      agarre = { x: p.x - q.x, y: p.y - q.y };
     } else if (!tomar(pieza, p.x, p.y)) return false;
     arrastrando = true;
     dedo = { x, y };
@@ -337,15 +392,15 @@ escucharGestos(lienzo, {
     pedirDibujo();
     const p = vista.aMesa(x, y);
     const pieza = piezaEnPantalla(x, y);
-    const mio = tablero.sostiene(YO);
+    const mio = tablero.enMano();
     if (!mio) {
       if (pieza !== null && tomar(pieza, p.x, p.y)) anunciar('Pieza tomada.');
       return;
     }
     // Tocar lo que ya se tomó lo deja ahí mismo; tocar otro lado lo pone centrado en ese punto.
     if (pieza === null || tablero.grupoDePieza(pieza) !== mio) {
-      deslizando([...mio.piezas], () => {
-        tomada = { pieza: tomada!.pieza, x: CELDA / 2, y: CELDA / 2 };
+      deslizando([mio], ACOMODO_MS, () => {
+        agarre = { x: CELDA / 2, y: CELDA / 2 };
         llevar(p.x, p.y);
       });
     }
@@ -362,13 +417,14 @@ escucharGestos(lienzo, {
 });
 
 function moverCursor(dx: number, dy: number) {
-  const mio = tablero.sostiene(YO);
+  const mio = tablero.enMano();
   if (mio) {
-    tablero.mover(YO, mio.dx + dx * CELDA * 0.25, mio.dy + dy * CELDA * 0.25);
-    const p = tablero.posicion(tomada!.pieza);
+    const q = tablero.posicion(tablero.tomada!);
+    tablero.llevar(q.x + dx * CELDA * 0.25, q.y + dy * CELDA * 0.25);
+    const p = tablero.posicion(tablero.tomada!);
     cursor = { x: p.x + CELDA / 2, y: p.y + CELDA / 2 };
   } else {
-    const { ancho, alto } = tablero.partida.mesa;
+    const { ancho, alto } = tablero.mesa;
     cursor = {
       x: Math.min(Math.max(cursor.x + dx * CELDA * 0.5, 0), ancho),
       y: Math.min(Math.max(cursor.y + dy * CELDA * 0.5, 0), alto),
@@ -378,17 +434,17 @@ function moverCursor(dx: number, dy: number) {
 }
 
 function tomarOSoltar() {
-  if (tablero.sostiene(YO)) return soltar();
+  if (tablero.enMano()) return soltar();
   const pieza = piezaEn(cursor.x, cursor.y, CELDA * 0.5);
-  if (pieza !== null && tomar(pieza, cursor.x, cursor.y)) anunciar('Pieza tomada. Muévela con las flechas y suéltala con Enter.');
-  else anunciar('Aquí no hay ninguna pieza.');
+  if (pieza === null) anunciar('Aquí no hay ninguna pieza.');
+  else if (tomar(pieza, cursor.x, cursor.y)) anunciar('Pieza tomada. Muévela con las flechas y suéltala con Enter.');
 }
 
 /** Recorre los grupos de arriba abajo, empezando por los que siguen al cursor. */
 function siguientePieza() {
-  if (tablero.sostiene(YO)) return;
+  if (tablero.enMano()) return;
   const centros = [...tablero.grupos.values()]
-    .map((g) => { const p = tablero.posicion(g.piezas[0]); return { x: p.x + CELDA / 2, y: p.y + CELDA / 2 }; })
+    .map((g) => { const p = tablero.lugar(g); return { x: p.x + CELDA / 2, y: p.y + CELDA / 2 }; })
     .sort((a, b) => a.y - b.y || a.x - b.x);
   cursor = centros.find((c) => c.y > cursor.y || (c.y === cursor.y && c.x > cursor.x)) ?? centros[0];
   vista.mostrar(cursor.x, cursor.y);
@@ -440,59 +496,62 @@ $('regresar').addEventListener('click', () => {
   lienzo.focus();
 });
 $('abrir-ayuda').addEventListener('click', () => $<HTMLDialogElement>('ayuda').showModal());
-$('abrir-nuevo').addEventListener('click', () => {
-  if (tablero.completo) return empezarOtro();
-  $('nuevo-texto').textContent = tablero.uniones === 0
-    ? 'Cambian la imagen y las piezas.'
-    : `Vas en ${textoAvance()}. Ese avance se borra.`;
-  $<HTMLDialogElement>('nuevo').showModal();
-});
-$('nuevo').addEventListener('close', () => {
-  const dialogo = $<HTMLDialogElement>('nuevo');
-  if (dialogo.returnValue === 'si') empezarOtro();
-  dialogo.returnValue = '';
-});
 $('reintentar').addEventListener('click', () => location.reload());
 
-// ---- Arranque ----
+// ---- Entrada ----
 
-const aHex = (b: Uint8Array) => Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('');
-const deHex = (h: string) => Uint8Array.from(h.match(/../g)!, (n) => parseInt(n, 16));
-
-function partidaNueva(): PartidaGuardada {
-  return {
-    version: 1,
-    semilla: aHex(crypto.getRandomValues(new Uint8Array(32))),
-    vertical: lienzo.clientHeight >= lienzo.clientWidth,
-  };
-}
-
-function preparar(p: PartidaGuardada) {
-  const semilla = deHex(p.semilla);
-  const partida = crearPartida(semilla, COLUMNAS, FILAS, p.vertical);
-  let nuevo: Tablero;
-  try {
-    nuevo = new Tablero(partida, p.grupos);
-  } catch (e) {
-    console.warn('La partida guardada no se pudo abrir y empieza de cero', e);
-    nuevo = new Tablero(partida);
+async function entrar(m: Extract<DelTablero, { t: 'estado' }>) {
+  // Otra partida trae otras piezas: se empieza la página de nuevo.
+  if (tablero.partida && tablero.partida !== m.partida) return location.reload();
+  const primera = tablero.partida === '';
+  tablero.recibir(m);
+  if (primera) {
+    try {
+      const lamina = new Image();
+      lamina.src = `generado/piezas/${m.partida}.webp`;
+      await lamina.decode();
+      recortes = new Recortes(lamina, tablero.piezas);
+    } catch (e) {
+      console.error(e);
+      $('cargando').hidden = true;
+      $('falla-texto').textContent = 'No se pudieron cargar las piezas.';
+      $('falla').hidden = false;
+      return;
+    }
+    vista = new Vista(tablero.mesa, CELDA);
+    cursor = { x: tablero.mesa.ancho / 2, y: tablero.mesa.alto / 2 };
+    medir();
+    vista.verTodo();
+    lista = true;
+    permitirJugar(true);
+    $('cargando').hidden = true;
   }
-  recortes = new Recortes(crearLamina(semilla, partida), partida.celdas.length);
-  guardada = p;
-  tablero = nuevo;
-  tomada = null;
-  arrastrando = false;
+  if (!lista) return;
+  if (primera && tablero.completo) terminar();
   acomodos.clear();
   brillo = null;
-  vista = new Vista(partida.mesa, CELDA);
-  cursor = { x: partida.mesa.ancho / 2, y: partida.mesa.alto / 2 };
-  medir();
-  vista.verTodo();
-  if (tablero.completo) terminar();
-  guardar();
   actualizarAvance();
   actualizarMensaje();
   pedirDibujo();
+}
+
+function cortarse() {
+  const traia = tablero.enMano() !== null;
+  tablero.desconectar();
+  arrastrando = false;
+  if (!lista) {
+    $('cargando').textContent = 'No se pudo entrar. Intentando otra vez…';
+    return;
+  }
+  anunciar(traia ? 'Se perdió la conexión y la pieza regresó a su lugar.' : 'Se perdió la conexión.');
+  actualizarMensaje();
+  pedirDibujo();
+}
+
+/** Sin el tablero cargado, los controles no tendrían sobre qué actuar. */
+function permitirJugar(si: boolean) {
+  lienzo.inert = !si;
+  $('controles').inert = !si;
 }
 
 function medir() {
@@ -503,33 +562,6 @@ function medir() {
   lienzo.width = Math.round(ancho * dpr);
   lienzo.height = Math.round(alto * dpr);
 }
-
-/** Sin una partida lista, los controles no tendrían sobre qué actuar. */
-function permitirJugar(si: boolean) {
-  lienzo.inert = !si;
-  $('controles').inert = !si;
-  $<HTMLButtonElement>('abrir-nuevo').disabled = !si;
-}
-
-function arrancar(cual: () => PartidaGuardada) {
-  permitirJugar(false);
-  $('cargando').hidden = false;
-  $('falla').hidden = true;
-  // Recortar ocupa el navegador un momento: antes se deja que aparezca el aviso.
-  requestAnimationFrame(() => setTimeout(() => {
-    try {
-      preparar(cual());
-      permitirJugar(true);
-    } catch (e) {
-      console.error(e);
-      $('falla-texto').textContent = 'No se pudieron preparar las piezas en este navegador.';
-      $('falla').hidden = false;
-    }
-    $('cargando').hidden = true;
-  }));
-}
-
-const empezarOtro = () => arrancar(partidaNueva);
 
 new ResizeObserver(() => {
   if (!vista) return;
@@ -547,4 +579,15 @@ new ResizeObserver(() => {
   pedirDibujo();
 }).observe(lienzo);
 
-arrancar(() => leerPartida() ?? partidaNueva());
+permitirJugar(false);
+const conexion = new Conexion((m) => {
+  try {
+    recibir(m);
+  } catch (e) {
+    // La copia ya no coincide con el tablero: se pide completa.
+    console.error(e);
+    conexion.reiniciar();
+  }
+}, cortarse);
+// Lo último que se movió también se avisa si el dedo se queda quieto.
+setInterval(() => tablero.avisar(), 250);

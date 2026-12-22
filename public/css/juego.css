@@ -62,6 +62,7 @@ header {
   padding: max(.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) .5rem max(.75rem, env(safe-area-inset-left));
 }
 .avance { display: flex; align-items: center; gap: .625rem; font-variant-numeric: tabular-nums; }
+#personas { color: var(--hueso-suave); }
 progress { width: 6rem; height: .5rem; appearance: none; border: 0; background: var(--fieltro); }
 progress::-webkit-progress-bar { background: var(--fieltro); }
 progress::-webkit-progress-value { background: var(--marca); }
@@ -80,7 +81,6 @@ button {
 }
 button:hover { background: #33413b; }
 button:active { background: var(--fieltro); }
-button:disabled { color: var(--linea); cursor: default; }
 .principal { background: var(--hueso); border-color: var(--hueso); color: var(--tinta); font-weight: 700; }
 .principal:hover { background: #dcdad2; }
 :focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
