@@ -1,17 +1,16 @@
 // El juego de una persona: junta el tablero, los recortes, la vista y los controles.
 
-import { CELDA, generarPiezas } from '../src/piezas.ts';
+import { crearLamina } from '../crear/recortar.ts';
+import { CELDA } from '../src/piezas.ts';
 import { crearPartida } from '../src/partida.ts';
 import { Tablero, type Grupo } from '../src/tablero.ts';
 import { escucharGestos } from './gestos.ts';
 import { guardarPartida, leerPartida, type PartidaGuardada } from './guardado.ts';
-import { pintarImagen } from './imagen.ts';
 import { Recortes } from './recortes.ts';
 import { Vista } from './vista.ts';
 
 const COLUMNAS = 10;
 const FILAS = 10;
-const PIXELES_POR_CELDA = 160;
 const YO = 'yo';
 /** Duración del acomodo al unir o regresar, y del brillo de la unión. */
 const ACOMODO_MS = 160;
@@ -478,12 +477,7 @@ function preparar(p: PartidaGuardada) {
     console.warn('La partida guardada no se pudo abrir y empieza de cero', e);
     nuevo = new Tablero(partida);
   }
-  const imagen = document.createElement('canvas');
-  imagen.width = COLUMNAS * PIXELES_POR_CELDA;
-  imagen.height = FILAS * PIXELES_POR_CELDA;
-  pintarImagen(imagen.getContext('2d')!, imagen.width, imagen.height, semilla);
-  const formas = generarPiezas(semilla, COLUMNAS, FILAS);
-  recortes = new Recortes(partida.celdas.map((celda) => formas[celda]), imagen, PIXELES_POR_CELDA / CELDA);
+  recortes = new Recortes(crearLamina(semilla, partida), partida.celdas.length);
   guardada = p;
   tablero = nuevo;
   tomada = null;
