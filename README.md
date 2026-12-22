@@ -24,4 +24,6 @@ npm test
 npm run tipos
 ```
 
+`npm run taller` abre el taller en http://localhost:8788: dibuja las piezas, marca las que rompen una regla y se actualiza al guardar el código. Es una herramienta local que no se publica, porque corre el generador en el navegador.
+
 El generador de formas va en `generarPiezas`, en `src/piezas.ts`. Ahí mismo está el contrato que debe cumplir.

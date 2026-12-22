@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "taller": "node scripts/taller.mjs",
     "test": "node --test \"test/*.test.ts\"",
     "tipos": "tsc --noEmit"
   },
@@ -11,6 +12,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "0.28.2",
     "typescript": "^5.6.0"
   }
 }
