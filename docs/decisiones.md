@@ -33,6 +33,19 @@ Cada una dice qué opciones había, cuál se eligió y por qué. Las cifras sin 
 - **Razón:** los bordes vecinos son idénticos, y con las curvas un programa encuentra cada pareja con una búsqueda exacta. El servidor se queda con la semilla, la fila y columna de cada pieza, la imagen completa y la relación entre ids y lugares.
 - **Lo que no se puede evitar:** que un programa compare bordes y colores en las imágenes. Los límites de velocidad solo lo hacen más lento en el tablero compartido.
 
+## 6. Al soltar, se mueve lo soltado y manda el grupo más grande (22 de diciembre de 2026)
+
+- **Opciones:** acomodar todo a la pieza soltada, o acomodar la pieza a lo que ya estaba en la mesa.
+- **Elección:** lo que está en la mesa no se mueve. Si la pieza toca varios grupos, el más grande se queda quieto y los demás se acomodan a él.
+- **Razón:** lo que otra persona está mirando no salta de lugar. Solo se une con grupos que nadie sostiene: si dos personas sueltan a la vez piezas que encajan, la primera no une nada y la segunda se une a la primera.
+- **Tolerancia:** 30% de una celda en cada eje. Es un valor inicial, se ajusta jugando.
+
+## 7. La mesa tiene orillas y las piezas dejan un hueco al centro (22 de diciembre de 2026)
+
+- **Opciones:** mesa sin fin, o mesa con tamaño fijo.
+- **Elección:** tamaño fijo, con las piezas en dos franjas y lugar para el rompecabezas armado en medio.
+- **Razón:** nadie puede perder ni esconder una pieza lejos, y "Ver todo" siempre muestra todo.
+
 ## Fuentes
 
 Consultadas el 22 de diciembre de 2026 en el repositorio `cloudflare/cloudflare-docs` (commit `1a7ac43`), de donde sale la documentación oficial:
