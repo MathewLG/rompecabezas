@@ -7,7 +7,7 @@ Es un proyecto por gusto: sin dinero, premios, anuncios ni fecha de entrega.
 ## Estado
 
 - [x] Hito 1, formas: 100 piezas dibujadas a partir de una semilla y todas sus pruebas en verde
-- [ ] Hito 2, una persona arma 100 piezas en el teléfono
+- [x] Hito 2, una persona arma 100 piezas en el teléfono (probado en un teléfono emulado, falta uno de verdad)
 - [ ] Hito 3, varias personas en el mismo tablero
 - [ ] Hito 4, 10,000 piezas dentro del plan gratuito, con mediciones
 - [ ] Hito 5, informe de qué se rompe primero camino a 1,000,000
@@ -20,9 +20,12 @@ Requisitos: Node 22.18 o más nuevo.
 
 ```bash
 npm install
+npm run dev
 npm test
 npm run tipos
 ```
+
+`npm run dev` abre el juego en http://localhost:8787 y muestra la dirección para abrirlo desde un teléfono en la misma red. El avance se guarda en el navegador.
 
 `npm run taller` abre el taller en http://localhost:8788: dibuja las piezas, marca las que rompen una regla y se actualiza al guardar el código. Es una herramienta local que no se publica, porque corre el generador en el navegador.
 

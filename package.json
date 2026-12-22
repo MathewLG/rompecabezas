@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "taller": "node scripts/taller.mjs",
+    "dev": "node scripts/servir.mjs juego",
+    "taller": "node scripts/servir.mjs taller",
+    "construir": "node scripts/servir.mjs juego --construir",
     "test": "node --test \"test/*.test.ts\"",
     "tipos": "tsc --noEmit"
   },
