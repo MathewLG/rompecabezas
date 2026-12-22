@@ -18,7 +18,7 @@ Cada una dice qué opciones había, cuál se eligió y por qué. Las cifras sin 
 
 - **Opciones:** solo tomar y soltar (2 mensajes), o agregar hasta 3 posiciones intermedias (5 mensajes).
 - **Elección:** 5, y bajar a 2 cuando la cuota del día pase de un umbral.
-- **Razón:** con 6 movimientos por minuto (supuesto, sin medir) son 30 mensajes por jugador por minuto. Si 20 mensajes cuentan como una solicitud y se reserva el 10%, caben unas 1,000 horas de jugador al día, o 250 personas durante 4 horas. Si esa proporción no aplica al tope gratuito, caben 12. **Falta comprobarlo** antes del hito 3.
+- **Razón:** con 6 movimientos por minuto (supuesto, sin medir) son 30 mensajes por jugador por minuto. Si 20 mensajes cuentan como una solicitud y se reserva el 10%, caben unas 1,000 horas de jugador al día, o 250 personas durante 4 horas. Si esa proporción no aplica al tope gratuito, caben 12. **Falta comprobarlo** antes de abrirlo al público. Bajar a 2 tampoco está hecho: va con las mediciones del hito 4.
 
 ## 4. Las posiciones sueltas se guardan por lotes; las uniones, al momento (22 de diciembre de 2026)
 
@@ -45,6 +45,26 @@ Cada una dice qué opciones había, cuál se eligió y por qué. Las cifras sin 
 - **Opciones:** mesa sin fin, o mesa con tamaño fijo.
 - **Elección:** tamaño fijo, con las piezas en dos franjas y lugar para el rompecabezas armado en medio.
 - **Razón:** nadie puede perder ni esconder una pieza lejos, y "Ver todo" siempre muestra todo.
+
+## 8. El tablero decide y el navegador solo se adelanta en lo que dibuja (22 de diciembre de 2026)
+
+- **Opciones:** que cada navegador calcule las uniones y se corrijan las diferencias, o que solo decida el servidor.
+- **Elección:** decide el servidor, en el orden en que llegan los mensajes. El navegador guarda aparte lo que el tablero ya confirmó y lo que la persona acaba de hacer. Lo segundo solo cambia el dibujo y se quita al llegar la respuesta.
+- **Razón:** mover una pieza se siente inmediato y aun así todas las copias terminan iguales. Si otra persona ganó la pieza, regresa deslizándose y un mensaje lo dice.
+- **Detalle:** los mensajes nombran la pieza, no el grupo, porque el grupo puede unirse a otro mientras el mensaje viaja.
+
+## 9. Una pieza se suelta a los 30 segundos sin moverla y a los 2 minutos en total (22 de diciembre de 2026)
+
+- **Opciones:** dejarla donde iba, o regresarla a donde estaba.
+- **Elección:** regresarla, igual que al desconectarse. Nunca se une por caducar.
+- **Razón:** nadie eligió ese lugar. El máximo de 2 minutos evita que alguien acapare una pieza moviéndola sin parar. Los dos tiempos son valores iniciales.
+- **Contra el abuso:** una pieza por conexión, orillas en la mesa y a lo más 6 mensajes por segundo con ráfagas de 30. Quien se pasa se desconecta. Alguien que abra muchas conexiones puede sostener muchas piezas; falta un límite para eso.
+
+## 10. El tablero se guarda entero en un solo registro (22 de diciembre de 2026)
+
+- **Opciones:** un registro por grupo, o todo el tablero en uno.
+- **Elección:** uno solo, con los tiempos de la decisión 4.
+- **Razón:** el plan cobra por registro escrito, no por tamaño. Con 10,000 piezas serían unos 200 KB (calculado), lejos del máximo de 2 MB por valor. Se revisa en el hito 4.
 
 ## Fuentes
 
